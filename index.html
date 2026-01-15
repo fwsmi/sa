@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF‑8">
+<meta name="viewport" content="width=device‑width,initial‑scale=1.0">
+<title>sami | insane biolink</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<!-- GSAP -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+<!-- Three.js for WebGL -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+
+<style>
+/* ----------------------- */
+/* Base reset + layout     */
+/* ----------------------- */
+body, html {
+  margin:0; padding:0; width:100%; height:100%;
+  background:#000; overflow:hidden; font-family:'Inter',sans-serif;
+  cursor:none;
+  color:#fff;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ----------------------- */
+/* Custom Cursor           */
+/* ----------------------- */
+#cursor {
+  position:fixed; top:0; left:0;
+  width:20px; height:20px;
+  border:2px solid #0ff;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  mix-blend-mode: difference;
+  transition: transform .15s ease, background .15s ease;
+}
+
+/* ----------------------- */
+/* Password Gate           */
+/* ----------------------- */
+#passwordGate {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  justify-content:center; align-items:center;
+  background:#000;
+  z-index:10;
+}
+#passwordGate input {
+  padding:12px 18px; font-size:16px;
+  border:none; border-radius:6px; outline:none;
+}
+#passwordGate button {
+  margin-top:12px; padding:10px 18px;
+  background:#0ff; color:#000; border:none; cursor:pointer;
+  font-weight:600; border-radius:6px;
+  transition: .2s;
+}
+#passwordGate button:hover { transform:scale(1.05); }
+
+/* ----------------------- */
+/* Bio Card                */
+/* ----------------------- */
+.container {
+  position:relative; z-index:2;
+  width:360px; padding:32px;
+  backdrop-filter:blur(12px);
+  background:rgba(0,0,0,0.4);
+  border-radius:24px;
+  text-align:center;
+  box-shadow:0 0 40px #0ff;
+  opacity:0; transform:scale(0.8);
+}
+.avatar {
+  width:120px; height:120px; border-radius:50%;
+  margin:0 auto 16px;
+  background:url('https://i.imgur.com/8Km9tLL.png')center/cover;
+  border:3px solid #0ff; box-shadow:0 0 20px #0ff;
+}
+h1 {
+  font-size:28px; font-weight:700;
+}
+.username {
+  color:#0ff; position:relative;
+  display:inline-block;
+}
+.username::before, .username::after {
+  content:attr(data-text);
+  position:absolute; left:0; width:100%;
+  overflow:hidden;
+}
+.username::before {
+  top:-2px; color:#f0f;
+  clip-path:inset(0 0 50% 0);
+  animation:glitchTop 2s infinite linear alternate-reverse;
+}
+.username::after {
+  top:2px; color:#ff0;
+  clip-path:inset(50% 0 0 0);
+  animation:glitchBottom 2.5s infinite linear alternate-reverse;
+}
+@keyframes glitchTop {
+  0%{transform:translate(0);}
+  20%{transform:translate(-2px,-2px);}
+  40%{transform:translate(-2px,2px);}
+  60%{transform:translate(2px,-2px);}
+  80%{transform:translate(2px,2px);}
+  100%{transform:translate(0);}
+}
+@keyframes glitchBottom {
+  0%{transform:translate(0);}
+  20%{transform:translate(2px,2px);}
+  40%{transform:translate(-2px,-2px);}
+  60%{transform:translate(2px,-2px);}
+  80%{transform:translate(-2px,2px);}
+  100%{transform:translate(0);}
+}
+.links a {
+  display:block; text-decoration:none; color:#000;
+  background:#0ff; padding:14px; margin:12px 0;
+  border-radius:14px; position:relative;
+  overflow:hidden; transition:.3s;
+}
+.links a:hover {
+  transform:scale(1.05);
+  box-shadow:0 0 25px #0ff;
+}
+.links a::before {
+  content:""; position:absolute; inset:0;
+  background: linear-gradient(120deg,transparent,rgba(255,255,255,0.4),transparent);
+  transform:translateX(-100%);
+}
+.links a:hover::before {
+  transform:translateX(100%); transition:.6s;
+}
+.footer { font-size:12px; opacity:0.5; margin-top:16px; }
+
+/* ----------------------- */
+/* Shader Canvas          */
+/* ----------------------- */
+#bgCanvas {
+  position:fixed; inset:0;
+  z-index:0;
+}
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor"></div>
+
+<!-- Password Gate -->
+<div id="passwordGate">
+  <h2>Enter Password</h2>
+  <input type="password" id="pwInput" placeholder="Password">
+  <button id="pwBtn">Enter</button>
+</div>
+
+<!-- Background Shader Canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Main Content -->
+<div class="container">
+  <div class="avatar"></div>
+  <h1><span class="username" data-text="sami">sami</span></h1>
+  <p class="bio">Developer • Designer • Internet Entity</p>
+  <div class="links">
+    <a href="https://github.com/" target="_blank">GitHub</a>
+    <a href="https://instagram.com/" target="_blank">Instagram</a>
+    <a href="https://discord.com/" target="_blank">Discord</a>
+    <a href="https://twitter.com/" target="_blank">Twitter / X</a>
+  </div>
+  <div class="footer">© 2026 sami</div>
+</div>
+
+<script>
+// ========================
+// Password Gate Logic
+// ========================
+const pwBtn = document.getElementById("pwBtn");
+const pwInput = document.getElementById("pwInput");
+const gate = document.getElementById("passwordGate");
+const correctPW = "sami123"; // CHANGE THIS
+
+pwBtn.onclick = ()=>{
+  if(pwInput.value===correctPW){
+    gate.style.display="none";
+    startExperience();
+  } else {
+    alert("Incorrect Password!");
+  }
+};
+pwInput.onkeyup = e=>{if(e.key==="Enter") pwBtn.click();};
+
+// ========================
+// Custom Cursor
+// ========================
+const cursor = document.getElementById("cursor");
+document.addEventListener("mousemove", e=>{
+  cursor.style.top = e.clientY + "px";
+  cursor.style.left = e.clientX + "px";
+});
+document.querySelectorAll(".links a").forEach(el=>{
+  el.onmouseenter = ()=>{cursor.style.transform="translate(-50%,-50%) scale(2)"; cursor.style.background="#0ff";}
+  el.onmouseleave = ()=>{cursor.style.transform="translate(-50%,-50%) scale(1)"; cursor.style.background="transparent";}
+});
+
+// ========================
+// WebGL Shader Background
+// ========================
+function startExperience(){
+
+  // ====================
+  // Animate UI In
+  // ====================
+  gsap.to(".container",{opacity:1,scale:1,duration:1.4,ease:"power3.out"});
+  gsap.from(".links a",{opacity:0,y:30,stagger:.15,delay:.8});
+
+  // ====================
+  // Three.js Scene
+  // ====================
+  const canvas = document.getElementById("bgCanvas");
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth,window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(window.innerWidth/-2,window.innerWidth/2,window.innerHeight/2,window.innerHeight/-2,1,1000);
+  camera.position.z = 1;
+
+  const geometry = new THREE.PlaneGeometry(window.innerWidth,window.innerHeight);
+  // Shader material with noise + fluid effect
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      iTime: {value:0},
+      iResolution: {value:new THREE.Vector2(window.innerWidth,window.innerHeight)},
+      mouse: {value:new THREE.Vector2()},
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main(){vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);}
+    `,
+    fragmentShader: `
+      uniform float iTime;
+      uniform vec2 iResolution;
+      uniform vec2 mouse;
+      varying vec2 vUv;
+      // simple wavy shader
+      void main(){
+        vec2 uv = vUv;
+        float wave = sin((uv.x*10.0 + iTime*2.0)*1.2)*0.1;
+        uv.y += wave;
+        float d = length(uv - 0.5);
+        float alpha = smoothstep(0.5,0.2,d);
+        gl_FragColor = vec4(vec3(0.0,0.7,1.0)*alpha,1.0);
+      }
+    `
+  });
+
+  const plane = new THREE.Mesh(geometry, material);
+  scene.add(plane);
+
+  function animate(){
+    material.uniforms.iTime.value += 0.01;
+    renderer.render(scene,camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  window.onresize = ()=>{
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    material.uniforms.iResolution.value.set(window.innerWidth,window.innerHeight);
+  };
+}
+</script>
+
+</body>
+</html>
